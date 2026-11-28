@@ -64,12 +64,12 @@ Os dois de uma vez (28/11/2026, área que ganhou o KMZ depois da proposta): a Le
 
 ## Chat do estudo
 
-Pedido 27/11/2026. Na aba Estudo, ao lado de "Voltar ao estudo", o botão **💬 Conversar com o estudo** abre um chat lateral, um para cada estudo (Legal e Mercadológica), guardado na área (`EstudoMensagem`) e visto por toda a equipe.
+Pedido 27/11/2026, refeito em 28/11/2026. **Um chat por área**, com a Viabilidade Legal e a Mercadológica juntas, guardado na área (`EstudoMensagem`) e visto por toda a equipe. Abre pelo botão **💬 Conversar com o estudo** na barra da aba Estudo, que acompanha a rolagem, ou pelo item do mesmo nome no menu da área (`?aba=estudo&chat=1`). Abre como aba encaixada à direita: a página abre espaço (`body[data-chat]` em `globals.css`) e dá para rolar e ler o estudo enquanto conversa; no celular ocupa a tela.
 
 | Passo | O que acontece |
 |---|---|
-| Pergunta | Vai para a fila do Claude da VPS (tipo `chat`, vagas rápidas). A ponte grava em `~/estudos/chat/<área>-<estudo>/` o estudo (`relatorio.json`), os campos (`estudo.json`), a área e a conversa (`conversa.md`), e aponta a pasta do estudo original (fontes e documentos). O Claude responde sem mexer no estudo e diz o que mudaria (`proposta.txt`) |
-| "Incluir o que conversamos na pesquisa?" | Aparece depois de **toda** resposta. **Não**: fica só na conversa. **Sim, incluir**: o Claude devolve o estudo inteiro mudado, que o Facilita valida (`relatorioDoChat`, `estudoDoChat` em `estudo-chat.ts`: só os blocos do formato, HTML limpo, sem imagem nova, andamento e "voltar ao original" mantidos) e grava. A página recarrega com o estudo novo |
+| Pergunta | Vai para a fila do Claude da VPS (tipo `chat`, vagas rápidas). A ponte grava em `~/estudos/chat/<área>/` os estudos (`relatorio-legal.json`, `relatorio-mercado.json`), os campos (`campos-legal.json`, `campos-mercado.json`), a área e a conversa (`conversa.md`), e aponta as pastas dos estudos originais (fontes e documentos). O Claude responde sem mexer nos estudos e diz o que mudaria (`proposta.txt`) |
+| "Incluir o que conversamos na pesquisa?" | Aparece depois de **toda** resposta. **Não**: fica só na conversa. **Sim, incluir**: o Claude devolve inteiro cada estudo que mudou (`relatorio-<legal\|mercado>-novo.json`, `campos-…-novo.json`), que o Facilita valida (`relatorioDoChat`, `estudoDoChat` em `estudo-chat.ts`: só os blocos do formato, HTML limpo, sem imagem nova, andamento e "voltar ao original" mantidos) e grava; se um voltar fora do formato, nada é gravado. A página recarrega com o estudo novo |
 
 Uma mensagem por vez em cada chat. A resposta leva de 20 s a 1 min (o Claude da assinatura abre a cada pergunta); a tela confere a cada 4 s.
 

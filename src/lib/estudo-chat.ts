@@ -2,6 +2,7 @@
  * Chat ao lado do estudo (pedido 27/11/2026): "abrir um chat ao lado e fazer perguntas pra entender o que dá pra
  * fazer ou não", com a assinatura do Claude da VPS. O Claude pode propor mudar, tirar ou acrescentar no estudo, mas
  * sempre pergunta antes: a mudança só entra com o "sim" ("pergunta sempre se inclui o que conversou").
+ * Pedido 28/11/2026: um chat só por área, com a Viabilidade Legal e a Mercadológica juntas.
  * Funções puras: pedido da fila, histórico, instruções ao Claude e validação do que ele devolve.
  */
 import { lerEstudo1, lerEstudo2 } from "./captacao-estudos";
@@ -21,18 +22,22 @@ export function lerPergunta(v: unknown): string | null {
   return t && t.length <= MAX_PERGUNTA ? t : null;
 }
 
-/** pergunta: só responde · incluir: aplica no estudo o que foi combinado */
-export type PedidoChat = { modo: "pergunta" | "incluir"; estudo: EstudoChat; mensagemId: string };
+/** pergunta: só responde · incluir: aplica nos estudos o que foi combinado */
+export type PedidoChat = { modo: "pergunta" | "incluir"; mensagemId: string };
 
 export const textoDoPedido = (p: PedidoChat) => JSON.stringify(p);
 
+/** (pedidos de antes de 28/11/2026 traziam também "estudo"; agora o chat é da área inteira) */
 export function lerPedidoChat(texto: string): PedidoChat | null {
   try {
     const o = JSON.parse(texto) as Record<string, unknown>;
-    if ((o.modo === "pergunta" || o.modo === "incluir") && ehEstudoChat(o.estudo) && typeof o.mensagemId === "string") return { modo: o.modo, estudo: o.estudo, mensagemId: o.mensagemId.slice(0, 40) };
+    if ((o.modo === "pergunta" || o.modo === "incluir") && typeof o.mensagemId === "string") return { modo: o.modo, mensagemId: o.mensagemId.slice(0, 40) };
   } catch {}
   return null;
 }
+
+/** Nome dos arquivos de cada estudo na pasta do chat */
+export const ARQ = { estudo: "legal", mercado: "mercado" } as const;
 
 export type MensagemChat = { papel: string; autor: string | null; texto: string; proposta: string | null; inclusao: string | null; createdAt: Date };
 
@@ -51,12 +56,13 @@ export function conversaMd(msgs: MensagemChat[]): string {
 }
 
 /**
- * Instruções ao Claude. Os arquivos ficam em `pasta` (relativa a ~/estudos): relatorio.json, estudo.json,
- * conversa.md e area.json; `pastaEstudo` é a pasta de trabalho do estudo original (fontes e documentos), se ainda existir.
+ * Instruções ao Claude. Os arquivos ficam em `pasta` (relativa a ~/estudos): relatorio-legal.json e campos-legal.json,
+ * relatorio-mercado.json e campos-mercado.json (os que existirem), area.json e conversa.md; `pastasEstudo` são as
+ * pastas de trabalho dos estudos originais (fontes e documentos), se ainda existirem.
  */
-export function promptChat(p: { modo: PedidoChat["modo"]; estudo: EstudoChat; pasta: string; pastaEstudo: string | null; pergunta: string; proposta?: string | null }) {
-  const nome = ESTUDOS_CHAT[p.estudo];
-  const comum = `Você é o analista de loteamentos da JBL Incorporadora conversando com a equipe sobre a ${nome} de uma área. Leia ~/estudos/CLAUDE.md (regras dos estudos) e, em ${p.pasta}/: area.json (a área), estudo.json (campos do formulário), relatorio.json (o estudo completo, em seções e blocos) e conversa.md (a conversa até aqui).${p.pastaEstudo ? ` A pasta do estudo original, com as fontes e os documentos baixados, é ${p.pastaEstudo}/ (pode não ter tudo).` : ""} Responda em português do Brasil, direto, como numa conversa. Só lei publicada e fonte oficial; diga o grau de certeza e de onde tirou (seção do estudo, artigo da lei ou link). Pesquise na web quando o estudo não tiver a resposta.`;
+export function promptChat(p: { modo: PedidoChat["modo"]; tem: EstudoChat[]; pasta: string; pastasEstudo: string[]; pergunta: string; proposta?: string | null }) {
+  const estudos = p.tem.map((e) => `${ESTUDOS_CHAT[e]} (relatorio-${ARQ[e]}.json e campos-${ARQ[e]}.json)`).join(" e ");
+  const comum = `Você é o analista de loteamentos da JBL Incorporadora conversando com a equipe sobre os estudos de uma área: ${estudos || "nenhum estudo completo ainda"}. Leia ~/estudos/CLAUDE.md (regras dos estudos) e, em ${p.pasta}/: area.json (a área), os arquivos dos estudos (relatorio-*.json é o estudo completo, em seções e blocos; campos-*.json são os campos do formulário) e conversa.md (a conversa até aqui).${p.pastasEstudo.length ? ` As pastas dos estudos originais, com as fontes e os documentos baixados, são ${p.pastasEstudo.map((x) => `${x}/`).join(" e ")} (podem não ter tudo).` : ""} Responda em português do Brasil, direto, como numa conversa. Só lei publicada e fonte oficial; diga o grau de certeza e de onde tirou (estudo e seção, artigo da lei ou link). Pesquise na web quando o estudo não tiver a resposta.`;
   if (p.modo === "pergunta") {
     return `${comum}
 
@@ -64,20 +70,20 @@ Agora a equipe escreveu:
 
 ${p.pergunta}
 
-Responda à mensagem. NÃO altere relatorio.json nem estudo.json nesta etapa. Grave em ${p.pasta}/:
+Responda à mensagem. NÃO altere os arquivos dos estudos nesta etapa. Grave em ${p.pasta}/:
 - resposta.txt: a sua resposta (até 40 linhas; pode usar listas curtas e **negrito**);
-- proposta.txt: em 1 a 5 linhas, o que você mudaria, tiraria ou acrescentaria no estudo com base nesta conversa (seção e campo). Se nada mudaria, deixe vazio. A equipe vai responder se inclui ou não.`;
+- proposta.txt: em 1 a 5 linhas, o que você mudaria, tiraria ou acrescentaria nos estudos com base nesta conversa (qual estudo, seção e campo). Se nada mudaria, deixe vazio. A equipe vai responder se inclui ou não.`;
   }
   return `${comum}
 
-A equipe respondeu SIM: incluir no estudo o que foi conversado. A proposta combinada foi:
+A equipe respondeu SIM: incluir nos estudos o que foi conversado. A proposta combinada foi:
 
 ${p.proposta || "(ver o fim de conversa.md)"}
 
-Aplique só isso. Em ${p.pasta}/, grave:
-- relatorio-novo.json: o relatorio.json inteiro com as mudanças, no mesmo formato ({ titulo, lede, veredito, destaque, secoes: [{ titulo, blocos }] }; blocos dos tipos p, sub, lista, tabela, kv, tiles, cols e img). Mantenha as imagens que já existem (o campo img não muda); não crie imagens novas. Marque o que mudou com a data de hoje numa frase "Atualizado em <data> pela conversa da equipe: …" na seção afetada;
-- estudo-novo.json: o estudo.json com os campos que mudarem (mesmas chaves; não mexa em status, perguntadoEm e originais);
-- resposta.txt: em até 8 linhas, o que mudou.`;
+Aplique só isso. Para cada estudo que mudar, grave em ${p.pasta}/:
+- relatorio-<legal|mercado>-novo.json: o relatório inteiro com as mudanças, no mesmo formato ({ titulo, lede, veredito, destaque, secoes: [{ titulo, blocos }] }; blocos dos tipos p, sub, lista, tabela, kv, tiles, cols e img). Mantenha as imagens que já existem (o campo img não muda); não crie imagens novas. Marque o que mudou com uma frase "Atualizado em <data> pela conversa da equipe: …" na seção afetada;
+- campos-<legal|mercado>-novo.json: os campos com o que mudar (mesmas chaves; não mexa em status, perguntadoEm e originais).
+Estudo que não mudar fica sem arquivo novo. Grave também resposta.txt: em até 8 linhas, o que mudou e em qual estudo.`;
 }
 
 /* --------------------- o que o Claude devolve: só no formato do estudo --------------------- */

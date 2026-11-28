@@ -69,7 +69,7 @@ Claude da VPS ◄──► /api/claude/fila, /api/claude/audio, /api/claude/conv
 | Arquivo | O que faz |
 |---|---|
 | `calc.ts` | Motor de cálculo do estudo de parcelamento (mudança visível → `congelada.ts`) |
-| `proposals.ts`, `queries.ts` | Opções da proposta, lista com números, dados do menu lateral |
+| `proposals.ts`, `queries.ts` | Opções da proposta, lista com números, dados do menu lateral (o menu recolhe para só os ícones: `MenuLateral.tsx`, cookie `menu`, 28/11/2026) |
 | `congelada.ts` | Lista das mudanças visíveis com data: propostas bloqueadas antes continuam como eram |
 | `carta.ts`, `minuta.ts`, `minuta-acoes.ts`, `autentique.ts` | Carta de intenção, minuta, envio para assinatura e retorno da Autentique |
 | `formatos.ts`, `formato-server.ts`, `benfeitorias.ts`, `orcamento2026.ts`, `personalizadas.ts`, `template-salvar.ts` | Formatos de empreendimento, obras e benfeitorias, textos personalizados |

@@ -186,16 +186,16 @@ export default async function AreaPagina({ params, searchParams }: { params: { i
           if (!rels.length) return <section className="card p-5 text-sm">Esta área ainda não tem o estudo completo. Suba o raio-x em 🌐 Página do estudo.</section>;
           return (
             <>
-              {rels.length > 1 && (
-                <nav className="flex flex-wrap gap-2">
-                  {rels.map((r, i) => <a key={i} href={`#estudo-${i + 1}`} className="btn-ghost">{r.estudo === "estudo" ? "🔬 Viabilidade Legal" : "📊 Viabilidade Mercadológica"}</a>)}
-                </nav>
-              )}
+              {/* barra que acompanha a rolagem (pedido 28/11/2026): os dois estudos e o chat sem precisar subir */}
+              <nav className="sticky top-0 z-20 -mx-8 flex flex-wrap items-center gap-2 border-b border-line bg-alt/95 px-8 py-3 backdrop-blur">
+                {rels.map((r, i) => <a key={i} href={`#estudo-${i + 1}`} className="btn-ghost">{r.estudo === "estudo" ? "🔬 Viabilidade Legal" : "📊 Viabilidade Mercadológica"}</a>)}
+                <span className="flex-1" />
+                <ChatEstudo areaId={a.id} estudos={rels.map((r) => (r.estudo === "estudo" ? "Viabilidade Legal" : "Viabilidade Mercadológica"))} />
+              </nav>
               {rels.map((rel, i) => (
-                <section key={i} id={`estudo-${i + 1}`} className="card px-8 py-6">
+                <section key={i} id={`estudo-${i + 1}`} className="card scroll-mt-20 px-8 py-6">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="h-display flex-1 text-[26px]">{rel.titulo}</h2>
-                    <ChatEstudo areaId={a.id} estudo={rel.estudo} />
                     <Link className="btn-ghost" href="?aba=etapa&ver=previabilidade">◀ Voltar ao estudo</Link>
                   </div>
                   {rel.veredito && <p className="mt-2 font-semibold text-gold-ink">{rel.veredito}</p>}

@@ -75,3 +75,34 @@ body {
 .etapa-dourada input[type="checkbox"] {
   accent-color: #122a45;
 }
+
+/* Chat do estudo encaixado à direita (pedido 28/11/2026): empurra a página, sem escurecer nem desfocar */
+.area-principal {
+  transition: margin-right 0.2s ease;
+}
+@media (min-width: 1024px) {
+  body[data-chat="aberto"] .area-principal {
+    margin-right: 440px;
+  }
+}
+
+/* Menu lateral recolhido: só os ícones (pedido 28/11/2026) */
+.menu-lateral {
+  width: 264px;
+  transition: width 0.2s ease;
+}
+.menu-lateral[data-recolhido="true"] {
+  width: 68px;
+}
+.menu-lateral[data-recolhido="true"] .so-aberto {
+  display: none !important;
+}
+.menu-lateral[data-recolhido="true"] .item-menu {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+.menu-lateral[data-recolhido="true"] nav {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}

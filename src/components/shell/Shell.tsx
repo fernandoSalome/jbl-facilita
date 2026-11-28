@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { dadosDoMenu } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
@@ -5,6 +6,7 @@ import { logout } from "@/app/login/actions";
 import ProjectSwitcher from "./ProjectSwitcher";
 import { modoSimples } from "@/lib/modo";
 import SideNav, { type NavItem } from "./SideNav";
+import MenuLateral, { COOKIE_MENU } from "./MenuLateral";
 
 const empresaNav: NavItem[] = [
   { href: "/app", label: "Painel", icon: "grid", exact: true },
@@ -67,7 +69,7 @@ export default async function Shell({ projectId, nav, children }: { projectId?: 
 
   return (
     <div className="flex min-h-screen bg-alt">
-      <aside className="sticky top-0 flex h-screen w-[264px] shrink-0 flex-col bg-navy text-white">
+      <MenuLateral recolhidoInicial={cookies().get(COOKIE_MENU)?.value === "recolhido"}>
         <div className="border-b border-white/10 px-5 pb-4 pt-5">
           <div className="mb-4 flex items-center gap-2.5">
             <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden>
@@ -75,12 +77,12 @@ export default async function Shell({ projectId, nav, children }: { projectId?: 
                 <rect key={`${x}${y}`} x={x - 6.5} y={y - 6.5 + 4} width="13" height="13" rx="2.5" transform={`rotate(45 ${x} ${y + 4})`} fill="#D4B06A" />
               ))}
             </svg>
-            <div className="leading-tight">
+            <div className="so-aberto leading-tight">
               <div className="font-display text-[15px] tracking-wide">JBL Facilita</div>
               <div className="text-[9.5px] uppercase tracking-[0.22em] text-white/50">Portal da empresa</div>
             </div>
           </div>
-          <ProjectSwitcher projects={projects} currentId={current?.id} />
+          <div className="so-aberto"><ProjectSwitcher projects={projects} currentId={current?.id} /></div>
         </div>
         <Suspense><SideNav items={nav ?? (current ? projectNav(current.id, areaDoProjeto?.id ?? null) : simples ? simplesNav : empresaNav)} /></Suspense>
         <div className="mt-auto border-t border-white/10 px-5 py-4">
@@ -88,19 +90,19 @@ export default async function Shell({ projectId, nav, children }: { projectId?: 
             <div className="grid h-9 w-9 place-items-center rounded-full border border-gold/50 bg-gold/15 font-display text-sm text-gold">
               {session.name.slice(0, 1)}
             </div>
-            <div className="min-w-0 flex-1 leading-tight">
+            <div className="so-aberto min-w-0 flex-1 leading-tight">
               <div className="truncate text-sm font-semibold">{session.name}</div>
               <div className="text-[11px] text-white/50">{session.role === "ADMIN" ? "Administrador" : "Usuário"}</div>
             </div>
-            <form action={logout}>
+            <form action={logout} className="so-aberto">
               <button className="rounded p-1.5 text-white/50 hover:bg-white/10 hover:text-white" title="Sair">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
               </button>
             </form>
           </div>
         </div>
-      </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      </MenuLateral>
+      <main className="area-principal min-w-0 flex-1">{children}</main>
     </div>
   );
 }

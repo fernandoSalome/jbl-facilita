@@ -65,11 +65,11 @@ export default function SideNav({ items }: { items: NavItem[] }) {
       <ul className="grid gap-0.5">
         {items.map((item) => {
           if ("grupo" in item) {
-            return <li key={`g-${item.grupo}`} className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 first:pt-0">{item.grupo}</li>;
+            return <li key={`g-${item.grupo}`} className="so-aberto px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 first:pt-0">{item.grupo}</li>;
           }
           if ("cabecalho" in item) {
             return (
-              <li key={`c-${item.cabecalho}`} className="mb-1 border-b border-white/10 px-3 pb-3 pt-1">
+              <li key={`c-${item.cabecalho}`} className="so-aberto mb-1 border-b border-white/10 px-3 pb-3 pt-1">
                 <b className="block font-display text-[16px] leading-snug text-white">{item.cabecalho}</b>
                 <small className="text-[12px] text-gold">{item.sub}</small>
               </li>
@@ -79,10 +79,10 @@ export default function SideNav({ items }: { items: NavItem[] }) {
           const active = ativo(it);
           if (it.soon || !it.href) {
             return (
-              <li key={it.label} className="flex cursor-default items-center gap-3 rounded px-3 py-2 text-[14px] text-white/35" title="Em breve">
+              <li key={it.label} className="item-menu flex cursor-default items-center gap-3 rounded px-3 py-2 text-[14px] text-white/35" title={`${it.label} (em breve)`}>
                 {it.simbolo ? <span className="w-[18px] text-center">{it.simbolo}</span> : it.icon && <Icon d={ICONS[it.icon]} />}
-                <span className="flex-1">{it.label}</span>
-                <span className="rounded-sm border border-white/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wider text-white/40">em breve</span>
+                <span className="so-aberto flex-1">{it.label}</span>
+                <span className="so-aberto rounded-sm border border-white/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wider text-white/40">em breve</span>
               </li>
             );
           }
@@ -90,7 +90,8 @@ export default function SideNav({ items }: { items: NavItem[] }) {
             <li key={it.label}>
               <Link
                 href={it.href}
-                className={`relative flex items-center gap-3 rounded px-3 py-2 text-[14px] font-medium transition ${
+                title={it.label}
+                className={`item-menu relative flex items-center gap-3 rounded px-3 py-2 text-[14px] font-medium transition ${
                   it.destaque
                     ? `my-1 border border-gold/40 bg-gradient-to-r from-gold/[0.18] to-gold/[0.04] text-white hover:from-gold/25 ${active ? "border-gold" : ""}`
                     : active ? "bg-white/[0.09] text-white" : "text-white/75 hover:bg-white/[0.05] hover:text-white"
@@ -100,8 +101,8 @@ export default function SideNav({ items }: { items: NavItem[] }) {
                 <span className={`w-[18px] text-center ${active ? "text-gold" : ""}`}>
                   {it.simbolo ?? (it.icon && <Icon d={ICONS[it.icon]} />)}
                 </span>
-                <span className="flex-1">{it.label}</span>
-                {it.badge && <span className={`rounded-full px-2 py-px text-[11.5px] font-semibold ${it.destaque ? "bg-gold text-navy" : "bg-white/[0.12] text-white/85"}`}>{it.badge}</span>}
+                <span className="so-aberto flex-1">{it.label}</span>
+                {it.badge && <span className={`so-aberto rounded-full px-2 py-px text-[11.5px] font-semibold ${it.destaque ? "bg-gold text-navy" : "bg-white/[0.12] text-white/85"}`}>{it.badge}</span>}
               </Link>
             </li>
           );

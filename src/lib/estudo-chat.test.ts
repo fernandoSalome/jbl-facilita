@@ -10,9 +10,11 @@ describe("chat do estudo", () => {
   });
 
   it("pedido da fila vai e volta; texto estranho é recusado", () => {
-    const p = { modo: "incluir", estudo: "mercado", mensagemId: "abc" } as const;
+    const p = { modo: "incluir", mensagemId: "abc" } as const;
     expect(lerPedidoChat(textoDoPedido(p))).toEqual(p);
-    expect(lerPedidoChat('{"modo":"apagar","estudo":"estudo","mensagemId":"a"}')).toBeNull();
+    // pedido de antes do chat único (trazia o estudo) ainda vale
+    expect(lerPedidoChat('{"modo":"pergunta","estudo":"estudo","mensagemId":"m1"}')).toEqual({ modo: "pergunta", mensagemId: "m1" });
+    expect(lerPedidoChat('{"modo":"apagar","mensagemId":"a"}')).toBeNull();
     expect(lerPedidoChat("Viabilidade Legal do KMZ")).toBeNull();
   });
 
@@ -26,13 +28,17 @@ describe("chat do estudo", () => {
     expect(md).toContain("não incluir");
   });
 
-  it("na pergunta o Claude não altera o estudo; no incluir grava o estudo novo", () => {
-    const base = { estudo: "estudo" as const, pasta: "chat/a1-estudo", pastaEstudo: "trabalho/c1", pergunta: "Dá condomínio?" };
-    expect(promptChat({ ...base, modo: "pergunta" })).toContain("NÃO altere relatorio.json");
-    expect(promptChat({ ...base, modo: "pergunta" })).toContain("trabalho/c1/");
+  it("um chat para os dois estudos: na pergunta não altera; no incluir grava os estudos novos", () => {
+    const base = { tem: ["estudo", "mercado"] as ("estudo" | "mercado")[], pasta: "chat/a1", pastasEstudo: ["trabalho/c1", "trabalho/c2"], pergunta: "Dá condomínio?" };
+    const per = promptChat({ ...base, modo: "pergunta" });
+    expect(per).toContain("NÃO altere os arquivos dos estudos");
+    expect(per).toContain("relatorio-legal.json");
+    expect(per).toContain("relatorio-mercado.json");
+    expect(per).toContain("trabalho/c2/");
     const inc = promptChat({ ...base, modo: "incluir", proposta: "Seção 7: incluir condomínio" });
-    expect(inc).toContain("relatorio-novo.json");
+    expect(inc).toContain("relatorio-<legal|mercado>-novo.json");
     expect(inc).toContain("Seção 7: incluir condomínio");
+    expect(promptChat({ ...base, tem: ["mercado"], modo: "pergunta" })).not.toContain("relatorio-legal.json");
   });
 
   it("relatório devolvido: limpa HTML perigoso, recusa imagem nova e bloco desconhecido", () => {

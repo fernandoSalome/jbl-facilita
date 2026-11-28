@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { chamar } from "./chamar";
 
 type Mensagem = { id: string; papel: string; autor: string | null; texto: string; proposta: string | null; inclusao: string | null; em: string };
 type Conversa = { mensagens: Mensagem[]; esperando: string | null };
-
-const NOMES = { estudo: "Viabilidade Legal", mercado: "Viabilidade Mercadológica" } as const;
 
 /** **negrito** e quebras de linha; o resto é texto puro */
 function Texto({ t }: { t: string }) {
@@ -19,12 +17,15 @@ function Texto({ t }: { t: string }) {
 }
 
 /**
- * Chat ao lado do estudo (pedido 27/11/2026): botão ao lado de "Voltar ao estudo" que abre um painel lateral.
- * Quem responde é o Claude da VPS (assinatura); depois de cada resposta pergunta se inclui na pesquisa.
+ * Chat ao lado do estudo (pedido 27/11/2026). Quem responde é o Claude da VPS (assinatura); depois de cada resposta
+ * pergunta se inclui na pesquisa. Pedido 28/11/2026: um chat só para a Viabilidade Legal e a Mercadológica, aberto
+ * como aba encaixada à direita, que empurra o estudo (dá para rolar e ler enquanto conversa); ?chat=1 abre direto.
  */
-export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo: "estudo" | "mercado" }) {
+export default function ChatEstudo({ areaId, estudos }: { areaId: string; estudos: string[] }) {
   const router = useRouter();
-  const [aberto, setAberto] = useState(false);
+  const caminho = usePathname();
+  const busca = useSearchParams();
+  const [aberto, setAberto] = useState(busca.get("chat") === "1");
   const [c, setC] = useState<Conversa>({ mensagens: [], esperando: null });
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState("");
@@ -35,16 +36,37 @@ export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo:
 
   const carregar = useCallback(async () => {
     try {
-      const d = await chamar<Conversa>(`${url}?estudo=${estudo}`, "GET");
+      const d = await chamar<Conversa>(url, "GET");
       setC(d);
     } catch (e) {
       setErro((e as Error).message);
     }
-  }, [url, estudo]);
+  }, [url]);
 
   useEffect(() => {
     if (aberto) carregar();
   }, [aberto, carregar]);
+
+  // aberto: a página abre espaço à direita (globals.css, body[data-chat])
+  useEffect(() => {
+    if (!aberto) return;
+    document.body.dataset.chat = "aberto";
+    return () => { delete document.body.dataset.chat; };
+  }, [aberto]);
+
+  // o link do menu abre com ?chat=1 (e de novo, se já estiver na página)
+  useEffect(() => {
+    if (busca.get("chat") === "1") setAberto(true);
+  }, [busca]);
+
+  function fechar() {
+    setAberto(false);
+    if (busca.get("chat")) {
+      const q = new URLSearchParams(busca.toString());
+      q.delete("chat");
+      router.replace(`${caminho}?${q.toString()}`, { scroll: false });
+    }
+  }
 
   // enquanto a VPS prepara a resposta, confere a cada 4 s
   useEffect(() => {
@@ -68,7 +90,7 @@ export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo:
     setEnviando(true);
     setErro("");
     try {
-      setC(await chamar<Conversa>(url, "POST", { estudo, ...corpo }));
+      setC(await chamar<Conversa>(url, "POST", corpo));
       return true;
     } catch (e) {
       setErro((e as Error).message);
@@ -88,23 +110,22 @@ export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo:
 
   return (
     <>
-      <button className="btn-navy" onClick={() => setAberto(true)}>💬 Conversar com o estudo</button>
+      <button className={aberto ? "btn-gold" : "btn-navy"} onClick={() => (aberto ? fechar() : setAberto(true))}>{aberto ? "💬 Fechar a conversa" : "💬 Conversar com o estudo"}</button>
       {aberto && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-navy/30" onClick={() => setAberto(false)}>
-          <aside className="flex h-full w-full max-w-[480px] flex-col bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <aside className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line bg-white shadow-[-12px_0_30px_-18px_rgba(18,42,69,0.45)] lg:w-[440px] print:hidden">
             <header className="flex items-start gap-3 border-b border-line bg-navy px-5 py-4 text-white">
               <div className="flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gold">Conversa com o estudo</p>
-                <h3 className="text-lg font-semibold">{NOMES[estudo]}</h3>
+                <h3 className="text-lg font-semibold">{estudos.join(" + ") || "Estudos da área"}</h3>
                 <p className="text-[12px] text-white/70">Pergunte o que dá para fazer ou não. O que for combinado só entra no estudo com o seu “sim”.</p>
               </div>
-              <button className="text-2xl leading-none text-white/70 hover:text-white" aria-label="Fechar" onClick={() => setAberto(false)}>×</button>
+              <button className="text-2xl leading-none text-white/70 hover:text-white" aria-label="Fechar" onClick={fechar}>×</button>
             </header>
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-[#F7F8FA] px-4 py-4 text-[14px]">
               {!c.mensagens.length && !c.esperando && (
                 <div className="rounded-md border border-dashed border-line bg-white p-4 text-[13px] text-muted">
-                  Exemplos: “dá para fazer condomínio de lotes aqui?”, “se eu escolher a ZREU-1, quantos lotes saem?”, “o que a APA proíbe nesta parte?”, “acrescente que a prefeitura confirmou a diretriz viária”.
+                  Exemplos: “dá para fazer condomínio de lotes aqui?”, “quanto da área não é aproveitável e por quê?”, “o preço do m² dos concorrentes bate com o nosso produto?”, “acrescente que a prefeitura confirmou a diretriz viária”.
                 </div>
               )}
               {c.mensagens.map((m) => {
@@ -128,8 +149,8 @@ export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo:
                               </div>
                             </>
                           )}
-                          {m.inclusao === "sim" && <p className="font-semibold text-navy">⏳ Incluindo no estudo…</p>}
-                          {m.inclusao === "feito" && <p className="font-semibold text-navy">✅ Incluído no estudo</p>}
+                          {m.inclusao === "sim" && <p className="font-semibold text-navy">⏳ Incluindo nos estudos…</p>}
+                          {m.inclusao === "feito" && <p className="font-semibold text-navy">✅ Incluído nos estudos</p>}
                           {m.inclusao === "erro" && <p className="font-semibold text-navy">⚠️ Não deu para incluir. Pode pedir de novo.</p>}
                         </div>
                       )}
@@ -169,7 +190,6 @@ export default function ChatEstudo({ areaId, estudo }: { areaId: string; estudo:
               <p className="mt-1.5 text-[11.5px] text-muted">Enter envia · Shift+Enter pula linha · a conversa fica guardada na área</p>
             </footer>
           </aside>
-        </div>
       )}
     </>
   );

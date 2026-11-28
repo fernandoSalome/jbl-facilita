@@ -103,19 +103,23 @@ async function enviarDocumentos(id, pasta) {
  * estudo mudado, que o Facilita valida antes de gravar.
  */
 async function chat(c) {
-  if (!/^chat\/[a-z0-9]+-(estudo|mercado)$/.test(c.pasta || "")) return { ok: false, resposta: "pasta inválida" };
+  // um chat por área com os dois estudos (28/11/2026): ~/estudos/chat/<área>
+  if (!/^chat\/[a-z0-9]+$/.test(c.pasta || "")) return { ok: false, resposta: "pasta inválida" };
   const pasta = `${ESTUDOS}/${c.pasta}`;
   mkdirSync(pasta, { recursive: true });
-  for (const f of ["resposta.txt", "proposta.txt", "relatorio-novo.json", "estudo-novo.json"]) rmSync(`${pasta}/${f}`, { force: true });
-  for (const [nome, conteudo] of Object.entries(c.arquivos || {})) if (/^[a-z]+\.(json|md)$/.test(nome)) writeFileSync(`${pasta}/${nome}`, String(conteudo));
+  const NOVOS = ["relatorio-legal-novo.json", "campos-legal-novo.json", "relatorio-mercado-novo.json", "campos-mercado-novo.json"];
+  for (const f of ["resposta.txt", "proposta.txt", ...NOVOS]) rmSync(`${pasta}/${f}`, { force: true });
+  for (const [nome, conteudo] of Object.entries(c.arquivos || {})) if (/^[a-z-]+\.(json|md)$/.test(nome)) writeFileSync(`${pasta}/${nome}`, String(conteudo));
   const incluir = c.modo === "incluir";
   const res = await rodarClaude(c.texto, { cwd: ESTUDOS, ferramentas: FERRAMENTAS_ESTUDO, limite: (incluir ? 30 : 15) * 60_000, turnos: incluir ? "150" : "60" });
   const ler = (f) => (existsSync(`${pasta}/${f}`) ? readFileSync(`${pasta}/${f}`, "utf8").trim() : "");
   const resposta = ler("resposta.txt") || res.texto;
   if (!incluir) return { ok: res.ok || !!ler("resposta.txt"), resposta, proposta: ler("proposta.txt") };
   const json = (f) => { try { return JSON.parse(ler(f) || "null"); } catch { return null; } };
-  const relatorio = json("relatorio-novo.json");
-  return { ok: !!relatorio, resposta: relatorio ? resposta : `${res.texto}`.slice(0, 2000), relatorio, estudo: json("estudo-novo.json") };
+  const relatorios = { estudo: json("relatorio-legal-novo.json"), mercado: json("relatorio-mercado-novo.json") };
+  const campos = { estudo: json("campos-legal-novo.json"), mercado: json("campos-mercado-novo.json") };
+  const algo = Object.values(relatorios).some(Boolean) || Object.values(campos).some(Boolean);
+  return { ok: algo, resposta: algo ? resposta : `${res.texto}`.slice(0, 2000), relatorios, campos };
 }
 
 /** Um pedido da fila, do começo ao fim (devolve a resposta ao Facilita) */
