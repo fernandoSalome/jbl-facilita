@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { chamar } from "./chamar";
 
 type Mensagem = { id: string; papel: string; autor: string | null; texto: string; proposta: string | null; inclusao: string | null; em: string };
@@ -111,7 +112,8 @@ export default function ChatEstudo({ areaId, estudos }: { areaId: string; estudo
   return (
     <>
       <button className={aberto ? "btn-gold" : "btn-navy"} onClick={() => (aberto ? fechar() : setAberto(true))}>{aberto ? "💬 Fechar a conversa" : "💬 Conversar com o estudo"}</button>
-      {aberto && (
+      {/* no body, fora da barra fixa: o backdrop-blur dela prenderia o "fixed" dentro dela (28/11/2026) */}
+      {aberto && createPortal(
           <aside className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-line bg-white shadow-[-12px_0_30px_-18px_rgba(18,42,69,0.45)] lg:w-[440px] print:hidden">
             <header className="flex items-start gap-3 border-b border-line bg-navy px-5 py-4 text-white">
               <div className="flex-1">
@@ -190,7 +192,7 @@ export default function ChatEstudo({ areaId, estudos }: { areaId: string; estudo
               <p className="mt-1.5 text-[11.5px] text-muted">Enter envia · Shift+Enter pula linha · a conversa fica guardada na área</p>
             </footer>
           </aside>
-      )}
+      , document.body)}
     </>
   );
 }
