@@ -8,6 +8,8 @@ import { guardarEstudoDaVps } from "@/lib/captacao-db";
 import { guardarClassificacao, montarClassificacao, pedirClassificacao } from "@/lib/contatos-terra-db";
 import { pedidoDoChat, pedidoDoChatTexto, respostaDoChat } from "@/lib/estudo-chat-db";
 import type { Prisma } from "@prisma/client";
+import { pedidoComModelo } from "@/lib/estudo-modelo";
+import { relatorioGravado } from "@/lib/relatorio";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +70,14 @@ export async function GET(req: Request) {
   const area = c.areaId
     ? await db.area.findFirst({ where: { id: c.areaId }, select: { id: true, nome: true, cidade: true, uf: true, hectares: true, poligono: true, estudo1: true, estudo2: true } })
     : null;
-  return json({ id: c.id, texto: c.texto, autor: c.autor, tipo: c.tipo, area });
+  // o estudo aprovado como modelo (28/11/2026: Valinhos) vai junto no pedido, para seguir a mesma forma
+  let texto = c.texto;
+  if (c.tipo === "estudo" || c.tipo === "mercado") {
+    const m = await db.area.findFirst({ where: { modeloEstudo: true, deletedAt: null, id: { not: c.areaId ?? "" } }, select: { nome: true, cidade: true, relatorioCompleto: true, relatorioMercado: true } });
+    const rel = m ? relatorioGravado(c.tipo === "estudo" ? m.relatorioCompleto : m.relatorioMercado) : null;
+    texto = pedidoComModelo(c.texto, c.tipo, m && rel ? { nome: m.nome, cidade: m.cidade, relatorio: rel } : null);
+  }
+  return json({ id: c.id, texto, autor: c.autor, tipo: c.tipo, area });
 }
 
 export async function POST(req: Request) {

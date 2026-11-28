@@ -4,6 +4,8 @@
 
 Este padrão vale para toda área nova. A base é o formato dos raio-x do Grok (Americana, Itapagipe, São Mateus do Sul e Atibaia), com os acréscimos pedidos em 19/11/2026.
 
+**Estudo modelo (28/11/2026):** o estudo de **Valinhos (Chácaras Contenda)** foi aprovado como a base dos próximos ("ficou impecável"). A área marcada com `modeloEstudo` vai junto, em texto, no pedido de todo estudo novo da VPS (`pedidoComModelo` em `estudo-modelo.ts`): o Claude segue a mesma forma (seções, ordem, detalhe, tabelas com grau de certeza e "como foi conferido") com os dados da área nova, sem copiar números nem conclusões. Para trocar o modelo, mude a marca no banco por um passo de dados.
+
 **Ordem dos estudos**
 1. **Estudo 1, viabilidade da área.** Roda quando o KMZ recebe "play".
 2. **Estudo 2, mercadológico de concorrentes.** Só roda se o Estudo 1 passar e se houver o "sim" no grupo JBL · Central.

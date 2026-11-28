@@ -356,6 +356,8 @@ model Area {
   uf                String         @default("SP")
   dono              String?
   corretor          String?
+  /// estudo aprovado como base dos próximos (pedido 28/11/2026: Valinhos); vai junto em todo estudo novo da VPS
+  modeloEstudo      Boolean        @default(false)
   /// hectares (do KMZ ou digitado)
   hectares          Float?
   /// captacao | previabilidade | reuniao | proposta | estudo30 | contrato

@@ -3,7 +3,7 @@
  * Captação na etapa Pré-viabilidade, com o polígono do KMZ e o checklist preenchido pelo raio-x.
  * Uma vez só: se já existe área com o mesmo link de relatório (mesmo apagada), não faz nada.
  */
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { hectares, type Poligono } from "../src/lib/kml";
 import type { Resposta } from "../src/lib/captacao";
 import poligonos from "./dados/poligonos-estudos.json";
@@ -407,4 +407,17 @@ export async function centralDeVerdade(db: PrismaClient) {
   await db.waGroup.updateMany({ where: { funcao: "central", jid: { not: JID_CENTRAL } }, data: { funcao: null } });
   await db.waGroup.upsert({ where: { jid: JID_CENTRAL }, create: { jid: JID_CENTRAL, name: "JBL - Central", papel: "controle", funcao: "central" }, update: { papel: "controle", funcao: "central" } });
   console.log("WhatsApp: o JBL - Central (120363434430037648) agora é o grupo Central");
+}
+
+/**
+ * Pedido do Fernando (28/11/2026): "a forma que foi feita a pesquisa de Valinhos ficou impecável, ela pode ser a base
+ * pras outras". Marca a área de Valinhos (Chácaras Contenda, com o estudo completo) como modelo dos estudos da VPS.
+ * Roda uma vez: se já houver um modelo, não mexe.
+ */
+export async function valinhosComoModelo(db: PrismaClient) {
+  if (await db.area.findFirst({ where: { modeloEstudo: true } })) return;
+  const as = await db.area.findMany({ where: { deletedAt: null, cidade: { contains: "Valinhos", mode: "insensitive" }, NOT: { relatorioCompleto: { equals: Prisma.DbNull } } }, select: { id: true, nome: true } });
+  if (as.length !== 1) return console.log(`Modelo de estudo: ${as.length} áreas de Valinhos com estudo completo, nada mudou`);
+  await db.area.update({ where: { id: as[0].id }, data: { modeloEstudo: true } });
+  console.log(`Modelo de estudo: "${as[0].nome}" (Valinhos) agora é a base dos próximos estudos`);
 }
