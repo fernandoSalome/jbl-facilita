@@ -6,7 +6,8 @@ import { avisarComeco, avisarFim, liberarMercado } from "@/lib/estudo-andamento-
 import { confirmarParada, descartarVencidos } from "@/lib/estudo-parar-db";
 import { guardarEstudoDaVps } from "@/lib/captacao-db";
 import { guardarClassificacao, montarClassificacao, pedirClassificacao } from "@/lib/contatos-terra-db";
-import { pedidoDoChat, respostaDoChat } from "@/lib/estudo-chat-db";
+import { pedidoDoChat, pedidoDoChatTexto, respostaDoChat } from "@/lib/estudo-chat-db";
+import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +34,17 @@ export async function GET(req: Request) {
   // a VPS roda vários ao mesmo tempo (26/11/2026); com as vagas de estudo cheias, pede só os rápidos, e vice-versa
   const q = new URL(req.url).searchParams;
   const so = q.get("so");
-  // o chat do estudo (27/11/2026) só vai para a ponte nova (v=2); a antiga o trataria como pesquisa
-  const fora = q.get("v") === "2" ? [] : ["chat"];
-  const tipo = so === "rapidos" ? { notIn: ["estudo", "mercado", ...fora] } : so === "estudos" ? { in: ["estudo", "mercado"] } : fora.length ? { notIn: fora } : undefined;
-  const c = await db.comandoClaude.findFirst({ where: { status: "fila", ...(tipo ? { tipo } : {}) }, orderBy: { createdAt: "asc" } });
+  // chat do estudo (27/11/2026): a ponte nova (v=2) pega tudo; a antiga, que ainda está na VPS, só as perguntas
+  // (28/11/2026), montadas num texto só; o "incluir na pesquisa" espera a ponte nova
+  const v2 = q.get("v") === "2";
+  const estudos = ["estudo", "mercado"];
+  const filtro: Prisma.ComandoClaudeWhereInput =
+    so === "estudos"
+      ? { tipo: { in: estudos } }
+      : v2
+        ? so === "rapidos" ? { tipo: { notIn: estudos } } : {}
+        : { OR: [{ tipo: { notIn: so === "rapidos" ? [...estudos, "chat"] : ["chat"] } }, { tipo: "chat", texto: { contains: '"modo":"pergunta"' } }] };
+  const c = await db.comandoClaude.findFirst({ where: { status: "fila", ...filtro }, orderBy: { createdAt: "asc" } });
   if (!c) return json({ vazio: true });
   const pego = await db.comandoClaude.updateMany({ where: { id: c.id, status: "fila" }, data: { status: "rodando", iniciadoEm: new Date() } });
   if (!pego.count) return json({ vazio: true });
@@ -49,7 +57,7 @@ export async function GET(req: Request) {
   }
   // chat ao lado do estudo (27/11/2026): instruções e arquivos montados agora, com a conversa até aqui
   if (c.tipo === "chat") {
-    const p = await pedidoDoChat(c);
+    const p = v2 ? await pedidoDoChat(c) : await pedidoDoChatTexto(c);
     if (p) return json(p);
     await db.comandoClaude.update({ where: { id: c.id }, data: { status: "erro", resposta: "(pedido do chat inválido)", terminadoEm: new Date(), enviadoEm: new Date() } });
     return json({ vazio: true });

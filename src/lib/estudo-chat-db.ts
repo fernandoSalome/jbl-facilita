@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ARQ, conversaMd, estudoDoChat, imagensDo, lerPedidoChat, promptChat, relatorioDoChat, textoDoPedido, type EstudoChat } from "./estudo-chat";
+import { promptChatTexto, separarProposta } from "./estudo-chat-texto";
 import { relatorioGravado, semNomes, type Relatorio } from "./relatorio";
 
 /**
@@ -87,7 +88,30 @@ export async function pedidoDoChat(c: { id: string; texto: string; areaId: strin
   };
 }
 
-type RespostaVps = { ok?: unknown; resposta?: unknown; proposta?: unknown; relatorios?: unknown; campos?: unknown };
+/**
+ * A mesma pergunta para a ponte antiga, que ainda está na VPS (28/11/2026): tudo num texto só, entregue como
+ * "classificar" (ela roda o texto e devolve a resposta). Só para perguntas; o "incluir" espera a ponte nova.
+ */
+export async function pedidoDoChatTexto(c: { id: string; texto: string; areaId: string | null }) {
+  const p = lerPedidoChat(c.texto);
+  if (!p || p.modo !== "pergunta" || !c.areaId) return null;
+  const [a, msgs, alvo] = await Promise.all([
+    db.area.findFirst({ where: { id: c.areaId, deletedAt: null }, select: { nome: true, cidade: true, uf: true, hectares: true, etapa: true, estudo1: true, estudo2: true, relatorioCompleto: true, relatorioMercado: true } }),
+    db.estudoMensagem.findMany({ where: { areaId: c.areaId }, orderBy: { createdAt: "asc" }, take: 300 }),
+    db.estudoMensagem.findUnique({ where: { id: p.mensagemId } }),
+  ]);
+  if (!a || !alvo) return null;
+  const estudos = ESTUDOS.flatMap((e) => {
+    const r = relatorioGravado(a[campoRelatorio(e)]);
+    return r ? [{ estudo: e, relatorio: r, campos: a[campoEstudo(e)] }] : [];
+  });
+  // a pergunta já está no fim; o histórico vai sem ela
+  const conversa = conversaMd(msgs.filter((m) => m.id !== alvo.id));
+  const texto = promptChatTexto({ area: { nome: a.nome, cidade: a.cidade, uf: a.uf, hectares: a.hectares, etapa: a.etapa }, estudos, conversa, pergunta: alvo.texto });
+  return { id: c.id, tipo: "classificar", texto, autor: null, area: null };
+}
+
+type RespostaVps ={ ok?: unknown; resposta?: unknown; proposta?: unknown; relatorios?: unknown; campos?: unknown };
 
 /** Resposta da VPS: vira mensagem do chat; no "incluir", grava os estudos novos na área */
 export async function respostaDoChat(c: { id: string; texto: string; areaId: string | null }, b: RespostaVps) {
@@ -103,7 +127,13 @@ export async function respostaDoChat(c: { id: string; texto: string; areaId: str
   };
   if (b.ok === false) return falhou(`⚠️ Não consegui ${p.modo === "incluir" ? "incluir nos estudos" : "responder"} agora. ${resposta.slice(0, 400)}`.trim());
   if (p.modo === "pergunta") {
-    const proposta = typeof b.proposta === "string" ? b.proposta.trim().slice(0, 2000) : "";
+    // ponte nova: proposta em campo próprio; ponte antiga: no fim do texto, depois de "PROPOSTA:"
+    if (typeof b.proposta !== "string") {
+      const s = separarProposta(resposta);
+      await nova(s.resposta || "(sem resposta)", s.proposta);
+      return;
+    }
+    const proposta = b.proposta.trim().slice(0, 2000);
     await nova(resposta || "(sem resposta)", proposta || null);
     return;
   }

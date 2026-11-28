@@ -71,6 +71,8 @@ Pedido 27/11/2026, refeito em 28/11/2026. **Um chat por área**, com a Viabilida
 | Pergunta | Vai para a fila do Claude da VPS (tipo `chat`, vagas rápidas). A ponte grava em `~/estudos/chat/<área>/` os estudos (`relatorio-legal.json`, `relatorio-mercado.json`), os campos (`campos-legal.json`, `campos-mercado.json`), a área e a conversa (`conversa.md`), e aponta as pastas dos estudos originais (fontes e documentos). O Claude responde sem mexer nos estudos e diz o que mudaria (`proposta.txt`) |
 | "Incluir o que conversamos na pesquisa?" | Aparece depois de **toda** resposta. **Não**: fica só na conversa. **Sim, incluir**: o Claude devolve inteiro cada estudo que mudou (`relatorio-<legal\|mercado>-novo.json`, `campos-…-novo.json`), que o Facilita valida (`relatorioDoChat`, `estudoDoChat` em `estudo-chat.ts`: só os blocos do formato, HTML limpo, sem imagem nova, andamento e "voltar ao original" mantidos) e grava; se um voltar fora do formato, nada é gravado. A página recarrega com o estudo novo |
 
+Enquanto a VPS roda a ponte antiga (sem `v=2`), as **perguntas** vão para ela num texto só (`pedidoDoChatTexto`, `estudo-chat-texto.ts`: área, estudos em texto corrido até 110 KB, conversa e pergunta), entregues como `classificar`; a proposta volta no fim da resposta depois de "PROPOSTA:". O "Sim, incluir" só roda na ponte nova, porque precisa gravar os arquivos do estudo.
+
 Uma mensagem por vez em cada chat. A resposta leva de 20 s a 1 min (o Claude da assinatura abre a cada pergunta); a tela confere a cada 4 s.
 
 ## Depois do estudo
