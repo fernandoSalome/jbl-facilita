@@ -31,14 +31,37 @@ Todas as rotas conferem a senha `CLAUDE_PONTE_SECRET` (`~/.ponte.env` e Vercel).
 
 A pasta `base/` (material do professor) **não vai** para a VPS.
 
+## Acesso (cada computador com a sua chave)
+
+O Claude Code entra como `jbl` pelo apelido **`jbl-vps`** (`ssh jbl-vps`, `scp arquivo jbl-vps:ponte/`). A chave secreta nunca vai para o git (o repositório é público): cada computador gera a sua e a VPS aceita a pública.
+
+Num computador novo (pedido 28/11/2026: "quando abrir o projeto no laptop ainda tenha acesso"):
+
+1. `ssh-keygen -t ed25519 -C "facilita-<computador>"` e copie a linha de `~/.ssh/id_ed25519.pub`.
+2. No painel da Hostinger → VPS → **Console web** (como root), cole, trocando `<chave pública>`:
+   `su - jbl -c 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo "<chave pública>" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo PRONTO'`
+3. Em `~/.ssh/config` do computador:
+   ```
+   Host jbl-vps
+     HostName <IP da VPS>
+     User jbl
+     IdentityFile ~/.ssh/id_ed25519
+     IdentitiesOnly yes
+     UserKnownHostsFile ~/.ssh/jbl_known_hosts
+     StrictHostKeyChecking yes
+   ```
+4. `ssh-keyscan -t ed25519 <IP da VPS> > ~/.ssh/jbl_known_hosts` e confira com `ssh-keygen -lf ~/.ssh/jbl_known_hosts`: tem de dar **`SHA256:M1PB7Bf4okrJkdHvDFme/4zIx77X9mgSFs/zczgI4uE`** (conferido no Console web em 28/11/2026). Outro valor: não conecte e avise.
+
+Para tirar o acesso de um computador: apague a linha dele (`facilita-<computador>`) em `/home/jbl/.ssh/authorized_keys` pelo Console web.
+
 ## Atualizar um programa
 
 O código fonte fica no repositório em `ferramentas/ponte-claude/`. Depois de mudar:
 
 ```bash
-scp ferramentas/ponte-claude/ponte.mjs jbl@<IP da VPS>:ponte/novo-ponte.mjs
-ssh jbl@<IP da VPS> 'cd ~/ponte && ~/.local/node/bin/node --check novo-ponte.mjs && mv novo-ponte.mjs ponte.mjs'
-ssh jbl@<IP da VPS> 'pkill -u jbl -f ponte/ponte.mjs'   # o systemd sobe de novo em 5 s
+scp ferramentas/ponte-claude/ponte.mjs jbl-vps:ponte/novo-ponte.mjs
+ssh jbl-vps 'cd ~/ponte && ~/.local/node/bin/node --check novo-ponte.mjs && mv novo-ponte.mjs ponte.mjs'
+ssh jbl-vps 'pkill -u jbl -f ponte/ponte.mjs'   # o systemd sobe de novo em 5 s
 ```
 
 - O arquivo novo precisa terminar em `.mjs` (o `node --check` recusa outra extensão).
