@@ -421,3 +421,21 @@ export async function valinhosComoModelo(db: PrismaClient) {
   await db.area.update({ where: { id: as[0].id }, data: { modeloEstudo: true } });
   console.log(`Modelo de estudo: "${as[0].nome}" (Valinhos) agora é a base dos próximos estudos`);
 }
+
+/**
+ * Pedido do Fernando (04/12/2026: "cadê as imagens nesse estudo?"). A Viabilidade Legal de São José dos Campos entrou
+ * sem os 10 mapas: a legenda vinha dentro do <p> da imagem e a leitura antiga descartava a imagem (consertado em
+ * relatorio.ts). Grava de novo o mesmo estudo da VPS, agora com as imagens. Uma vez só: se o estudo da área já tem
+ * imagem, não mexe.
+ */
+export async function imagensSaoJoseDosCampos(db: PrismaClient) {
+  const a = await db.area.findFirst({ where: { id: "cmx9s19780000wty3poybxgdd", deletedAt: null }, select: { id: true, relatorioCompleto: true } });
+  if (!a) return;
+  const { relatorioGravado } = await import("../src/lib/relatorio");
+  const r0 = relatorioGravado(a.relatorioCompleto);
+  if (r0 && r0.secoes.some((s) => s.blocos.some((b) => b.t === "img"))) return;
+  const { readFileSync } = await import("node:fs");
+  const { guardarRelatorio } = await import("../src/lib/relatorio-db");
+  const r = await guardarRelatorio(db, a.id, readFileSync("prisma/dados/relatorios/sao-jose-dos-campos.html", "utf8"));
+  console.log(`Captação: Viabilidade Legal de São José dos Campos de novo, com os mapas (${r.secoes} seções, ${r.imagens} imagens)`);
+}

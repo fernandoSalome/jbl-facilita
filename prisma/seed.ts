@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { regiaoDaUf } from "../src/lib/orcamento2026";
 import { doItem, idUniao, listaCompleta, textoBf, uniaoBenfeitorias } from "../src/lib/benfeitorias";
 import { newToken } from "../src/lib/token";
-import { centralNoJblTeste, areasDosEstudos, estudosDeAlagoas, estudosEBiblioteca, loteamentosNoFunil, mercadoSorocaba, mercadoSorocaba20km, raioXCompletoSorocaba, sorocabaNoPadrao, viabilidadesDentroDaArea, assinaturaDentroDaProposta, centralDeVerdade, valinhosComoModelo } from "./seed-areas";
+import { centralNoJblTeste, areasDosEstudos, estudosDeAlagoas, estudosEBiblioteca, loteamentosNoFunil, mercadoSorocaba, mercadoSorocaba20km, raioXCompletoSorocaba, sorocabaNoPadrao, viabilidadesDentroDaArea, assinaturaDentroDaProposta, centralDeVerdade, valinhosComoModelo, imagensSaoJoseDosCampos } from "./seed-areas";
 import { FORMATOS, FORMATOS_INICIAIS, aplicarDiff, INFRA_MAIS, infraMais, juntar, mesclarComum, parseContent, separarEmoji, trocarObras, type FormatoKey, type ObraItem, type QtdCalcKey } from "../src/lib/formatos";
 
 const db = new PrismaClient();
@@ -94,6 +94,7 @@ async function main() {
   await assinaturaDentroDaProposta(db);
   await centralDeVerdade(db);
   await valinhosComoModelo(db);
+  await imagensSaoJoseDosCampos(db);
 }
 
 /**
