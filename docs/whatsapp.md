@@ -4,6 +4,13 @@ O WhatsApp conectado é o do **Fernando** (instância "Fernando" na Evolution, n
 
 Caminho de uma mensagem: WhatsApp → Evolution → repetidor (VPS) → `/api/whatsapp/webhook` → `tratarMensagem` em `src/lib/robo.ts`. O lado da VPS está em [vps.md](vps.md).
 
+## Grupos em pausa (desde 04/12/2026)
+
+A pedido do Fernando, o Facilita **não manda nada para grupo** (`GRUPOS_PAUSADOS = true` em `src/lib/limite-whatsapp.ts`):
+avisos, resumos, lembretes, "comecei/pronto" dos estudos e as respostas do robô no Central. O que ia para grupo é
+descartado (não acumula na fila). Conversas particulares continuam. Os avisos de leads vêm de outro sistema e seguem
+normais. Para voltar, mude a constante para `false` e publique.
+
 ## Limite de envio
 
 Tudo sai por `enviarTexto` e `enviarArquivo` (`src/lib/whatsapp.ts`), que conferem o limite com trava no banco (`WaEnvio`):

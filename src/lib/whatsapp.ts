@@ -2,7 +2,7 @@
  * Cliente da Evolution API (WhatsApp). Variáveis: EVOLUTION_URL, EVOLUTION_KEY, EVOLUTION_INSTANCE.
  */
 
-import { JANELA_MANUAL_MS, JANELA_MS, LIMITE_ENVIOS, LIMITE_MANUAL, LimiteWhatsapp, podeEnviar, semLimite } from "./limite-whatsapp";
+import { JANELA_MANUAL_MS, JANELA_MS, LIMITE_ENVIOS, LIMITE_MANUAL, LimiteWhatsapp, grupoPausado, podeEnviar, semLimite } from "./limite-whatsapp";
 
 const URL_ = () => (process.env.EVOLUTION_URL ?? "").replace(/\/+$/, "");
 const INST = () => encodeURIComponent(process.env.EVOLUTION_INSTANCE ?? "");
@@ -47,7 +47,14 @@ async function reservarEnvio(jid: string, manual = false) {
   });
 }
 
-const mandarTexto = async (jid: string, text: string) => marcar(await call(`/message/sendText/${INST()}`, { number: jid, text, linkPreview: false }));
+const mandarTexto = async (jid: string, text: string) => {
+  // grupos em pausa (pedido 04/12/2026): não manda e não deixa na fila
+  if (grupoPausado(jid)) {
+    console.log("whatsapp: grupo em pausa, não enviado", jid);
+    return null;
+  }
+  return marcar(await call(`/message/sendText/${INST()}`, { number: jid, text, linkPreview: false }));
+};
 
 /**
  * Texto puro: sem a prévia (imagem grande) que o WhatsApp monta para os links. Texto do sistema que passa do limite
@@ -92,6 +99,10 @@ export async function enviarDaEspera() {
 }
 
 export async function enviarArquivo(jid: string, f: { base64: string; mime: string; fileName: string; caption: string }) {
+  if (grupoPausado(jid)) {
+    console.log("whatsapp: grupo em pausa, arquivo não enviado", jid);
+    return;
+  }
   if (!semLimite(jid)) await reservarEnvio(jid);
   const mediatype = f.mime.startsWith("image/") ? "image" : "document";
   marcar(await call(`/message/sendMedia/${INST()}`, { number: jid, mediatype, mimetype: f.mime, caption: f.caption, media: f.base64, fileName: f.fileName }));

@@ -15,6 +15,16 @@ export const JANELA_MANUAL_MS = 15 * 60 * 1000;
  */
 export const semLimite = (jid: string) => jid.endsWith("@g.us");
 
+/**
+ * Pausa dos grupos (pedido 04/12/2026: "desative as notificações dos grupos de WhatsApp por enquanto"; as mensagens do
+ * robô chegavam como "Waiting for this message"). Com a pausa, o Facilita não manda nada para grupo nenhum: avisos,
+ * resumos, lembretes e respostas do robô. O que ia para grupo é descartado (não fica na fila para sair tudo depois).
+ * Conversas particulares continuam. Os avisos de leads não saem do Facilita (vêm de outro sistema) e não mudam.
+ * Para voltar, mude para false.
+ */
+export const GRUPOS_PAUSADOS = true;
+export const grupoPausado = (jid: string, pausado = GRUPOS_PAUSADOS) => pausado && jid.endsWith("@g.us");
+
 /** Pode mandar mais uma? Recebe os horários dos envios recentes */
 export function podeEnviar(envios: Date[], agora = new Date(), limite = LIMITE_ENVIOS, janela = JANELA_MS) {
   const naJanela = envios.filter((e) => +agora - +e < janela).sort((a, b) => +a - +b);
