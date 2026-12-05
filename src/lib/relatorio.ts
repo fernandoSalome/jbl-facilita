@@ -46,7 +46,7 @@ function tabela(h: string): Bloco {
 function blocosDa(sec: string, imagens: ImagemRelatorio[]): Bloco[] {
   type Achado = { i: number; fim: number; b: Bloco | Bloco[] };
   const achados: Achado[] = [];
-  const add = (re: RegExp, f: (m: RegExpMatchArray) => Bloco | null) => {
+  const add = (re: RegExp, f: (m: RegExpMatchArray) => Bloco | Bloco[] | null) => {
     for (const m of sec.matchAll(re)) {
       const b = f(m);
       if (b) achados.push({ i: m.index!, fim: m.index! + m[0].length, b });
@@ -66,13 +66,26 @@ function blocosDa(sec: string, imagens: ImagemRelatorio[]): Bloco[] {
   }));
   add(/<table>([\s\S]*?)<\/table>/g, (m) => tabela(m[1]));
   // imagem em <figure> (com legenda) ou solta (formato dos relatórios em Markdown); a ordem dos atributos varia
-  add(/<figure>\s*(<img[^>]*>)\s*(?:<figcaption>([\s\S]*?)<\/figcaption>)?\s*<\/figure>|<img[^>]*>/g, (m) => {
-    const tag = m[1] ?? m[0];
+  const jaLidas: [number, number][] = [];
+  const umaImagem = (tag: string, legenda: string): Bloco | null => {
     const src = tag.match(/src="data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)"/);
     if (!src) return null;
     imagens.push({ mime: src[1], base64: src[2] });
-    return { t: "img", img: String(imagens.length - 1), legenda: texto(m[2] ?? tag.match(/alt="([^"]*)"/)?.[1] ?? "") };
+    return { t: "img", img: String(imagens.length - 1), legenda: texto(legenda || (tag.match(/alt="([^"]*)"/)?.[1] ?? "")) };
+  };
+  // imagens no começo de um <p>, com a legenda depois delas no mesmo parágrafo (estudos da VPS de 12/2026:
+  // "<p><img …/>\nLocalização: …</p>"). Antes o parágrafo engolia a imagem e o estudo aparecia sem mapas (04/12/2026).
+  add(/<p>((?:\s*<img[^>]*>)+)([\s\S]*?)<\/p>/g, (m) => {
+    const tags = [...m[1].matchAll(/<img[^>]*>/g)].map((x) => x[0]);
+    const legenda = texto(m[2]);
+    const bs = tags.map((tag, i) => umaImagem(tag, i === tags.length - 1 ? legenda : "")).filter((b): b is Bloco => !!b);
+    if (bs.length) jaLidas.push([m.index!, m.index! + m[0].length]);
+    return bs.length ? bs : null;
   });
+  // imagem em <figure> (com legenda) ou solta (formato dos relatórios em Markdown); a ordem dos atributos varia
+  add(/<figure>\s*(<img[^>]*>)\s*(?:<figcaption>([\s\S]*?)<\/figcaption>)?\s*<\/figure>|<img[^>]*>/g, (m) =>
+    jaLidas.some(([i, f]) => m.index! >= i && m.index! < f) ? null : umaImagem(m[1] ?? m[0], m[2] ?? ""),
+  );
   add(/<dl[^>]*>([\s\S]*?)<\/dl>/g, (m) => ({ t: "kv", itens: todos(/<dt>([\s\S]*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g, m[1]).map((x) => [texto(x[1]), inline(x[2])] as [string, string]) }));
   add(/<(ol|ul)(?: class="[^"]*")?>([\s\S]*?)<\/\1>/g, (m) => ({ t: "lista", ordenada: m[1] === "ol", itens: todos(/<li>([\s\S]*?)<\/li>/g, m[2]).map((l) => inline(l[1])) }));
   add(/<div class="callout">([\s\S]*?)<\/div>/g, (m) => ({ t: "p", html: inline(m[1]), estilo: "destaque" }));
